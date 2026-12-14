@@ -56,6 +56,8 @@ def search(spec, key):
             "topic": spec.get("topic", "general"), "time_range": "month"}
     if spec.get("domains"):
         body["include_domains"] = spec["domains"]
+        # "prefer" ranks these sites higher but still returns news from elsewhere.
+        body["include_domains_mode"] = spec.get("mode", "restrict")
     reply = post_json("https://api.tavily.com/search", body,
                       {"Authorization": f"Bearer {key}"})
     return reply.get("results", [])
@@ -170,6 +172,31 @@ def is_official(url, config):
         and ("hack" in host + path or "buildathon" in host + path)
 
 
+def company_searches(config, today):
+    """One search per watched company, half of them each day, to save credits."""
+    todays = list(config["watch"].items())[today.toordinal() % 2::2]
+    return [{"query": f"{name} hackathon India registration", "mode": "prefer",
+             "domains": [site] + config["platform_sites"]} for name, site in todays]
+
+
+def follow_ups(results, config, seen):
+    """Searches for the official page of hackathons that only showed up as news."""
+    headlines = []
+    for result in results:
+        title = " ".join(result.get("title", "").split())
+        if urlsplit(result.get("url", "")).netloc.endswith("github.com"):
+            continue  # Code repositories, not announcements.
+        if (is_official(result.get("url", ""), config)
+                or not any(has(title, w) for w in ["hackathon", "buildathon"])
+                or not any(has(title, c) for c in config["watch"])
+                or any(has(title, w) for w in config["over_words"] + config["not_event_titles"])
+                or any(same_story(title, other) for other in headlines + [s["title"] for s in seen])):
+            continue
+        headlines.append(title)
+    sites = config["platform_sites"] + config["organiser_sites"]
+    return [{"query": h[:300], "domains": sites} for h in headlines[:config["max_follow_ups"]]]
+
+
 def url_key(url):
     parts = urlsplit(url)
     query = f"?{parts.query}" if parts.query and "utm_" not in parts.query else ""
@@ -262,17 +289,25 @@ def main():
     if not args.dry_run:
         need("TELEGRAM_BOT_TOKEN"), need("TELEGRAM_CHAT_ID")
 
-    results, failures = [], []
-    for spec in config["searches"]:
-        try:
-            results += search(spec, key)
-        except (urllib.error.URLError, TimeoutError, ValueError) as error:
-            failures.append(spec["query"])
-            print(f"Search failed: {spec['query']}: {error}", file=sys.stderr)
-
     seen = json.loads(SEEN_FILE.read_text()) if SEEN_FILE.exists() else []
     oldest = str(today - timedelta(days=config["remember_days"]))
     seen = [s for s in seen if s["sent"] >= oldest]
+
+    results, failures = [], []
+
+    def run(specs):
+        for spec in specs:
+            try:
+                results.extend(search(spec, key))
+            except (urllib.error.URLError, TimeoutError, ValueError) as error:
+                failures.append(spec["query"])
+                print(f"Search failed: {spec['query']}: {error}", file=sys.stderr)
+
+    searches = config["searches"] + company_searches(config, today)
+    run(searches)
+    extra = follow_ups(results, config, seen)
+    run(extra)
+
     judged = [item for r in results if (item := judge(r, config, today))]
     top, other = pick(new_items(judged, seen), config)
     items = top + other
@@ -286,7 +321,7 @@ def main():
         seen += [{"url": i["url"], "title": i["title"], "sent": str(today)} for i in items]
         SEEN_FILE.write_text(json.dumps(seen, indent=1))
         print(f"Sent {len(items)} new items.")
-    if len(failures) == len(config["searches"]):
+    if len(failures) == len(searches + extra):
         sys.exit("Every search failed.")
 
 

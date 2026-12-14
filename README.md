@@ -13,7 +13,7 @@ A daily Telegram digest of hackathon titles and their official links.
 - `python3 radar.py` sends it.
 - `python3 -m unittest` runs the tests.
 
-Each run makes 10 basic searches (about 310 Tavily credits a month at one run a day).
+Each run makes 10 general searches, 10 company searches (each company in `watch` every other day)\nand up to 3 follow-ups for news headlines: up to about 710 Tavily credits a month at one run a day.
 
 The digest lists hackathons run by companies in your list first, then up to five others.
 School-only events are left out.

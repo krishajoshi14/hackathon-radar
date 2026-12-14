@@ -246,7 +246,38 @@
     "flipkart.com",
     "hackerrank.com",
     "sarvam.ai",
-    "wisprflow.ai"
+    "wisprflow.ai",
+    "meta.com",
+    "github.blog",
+    "adobe.com",
+    "salesforce.com",
+    "uber.com",
+    "swiggy.com",
+    "postman.com",
+    "databricks.com"
   ],
-  "max_other_per_digest": 5
+  "max_other_per_digest": 5,
+  "watch": {
+    "Sarvam": "sarvam.ai",
+    "Atlassian": "atlassian.com",
+    "Google": "withgoogle.com",
+    "Microsoft": "microsoft.com",
+    "Amazon": "amazon.in",
+    "OpenAI": "openai.com",
+    "Anthropic": "anthropic.com",
+    "NVIDIA": "nvidia.com",
+    "Meta": "meta.com",
+    "GitHub": "github.blog",
+    "Adobe": "adobe.com",
+    "Salesforce": "salesforce.com",
+    "Uber": "uber.com",
+    "Flipkart": "flipkart.com",
+    "Razorpay": "razorpay.com",
+    "Swiggy": "swiggy.com",
+    "Postman": "postman.com",
+    "Databricks": "databricks.com",
+    "Scaler": "scaler.com",
+    "Wispr": "wisprflow.ai"
+  },
+  "max_follow_ups": 3
 }

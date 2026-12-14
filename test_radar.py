@@ -72,6 +72,19 @@ class RadarTest(unittest.TestCase):
         self.assertIsNone(judge("CSAIC AI hackathon", "An online hackathon for school students across India."))
         self.assertIsNotNone(judge("AI hackathon Bengaluru", "For school and college students."))
 
+    def test_every_company_is_searched_over_two_days(self):
+        both = radar.company_searches(CONFIG, date(2026, 12, 14)) \
+            + radar.company_searches(CONFIG, date(2026, 12, 15))
+        self.assertEqual(sorted(s["query"].split()[0] for s in both), sorted(CONFIG["watch"]))
+
+    def test_news_headline_gets_a_follow_up_search(self):
+        news = {"title": "Atlassian announces AI hackathon in India", "url": "https://news.example.com/a"}
+        found = radar.follow_ups([news, dict(news)], CONFIG, [])
+        self.assertEqual([s["query"] for s in found], [news["title"]])
+        self.assertEqual(radar.follow_ups([news], CONFIG, [{"title": news["title"]}]), [])
+        repo = {"title": "GitHub - someone/ai-hackathon", "url": "https://github.com/someone/ai-hackathon"}
+        self.assertEqual(radar.follow_ups([repo], CONFIG, []), [])
+
     def test_social_reposts_are_merged(self):
         self.assertTrue(radar.same_story(
             'AIM on X: "@Dell has opened registrations for its Agentic AI Buildathon, '
