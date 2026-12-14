@@ -1,0 +1,80 @@
+import json
+import unittest
+from datetime import date
+
+import radar
+
+CONFIG = json.loads((radar.HERE / "config.json").read_text())
+
+# Wording summarised from news coverage of the event that was missed.
+VOICE = {
+    "title": "Scaler and Wispr Flow launch 'India Runs on Voice', a nationwide hackathon "
+             "to build voice-first solutions for Bharat",
+    "url": "https://hackos.scaler.com/wispr/",
+    "content": "Free to enter for students and professionals. Registrations close on "
+               "27 November 2026. The top teams reach a 24-hour finale in Bengaluru.",
+}
+
+
+def judge(title, content="", today=date(2026, 12, 14)):
+    return radar.judge({"title": title, "content": content, "url": "https://sample.devfolio.co/"},
+                       CONFIG, today)
+
+
+class RadarTest(unittest.TestCase):
+    def test_catches_the_missed_hackathon(self):
+        item = radar.judge(VOICE, CONFIG, date(2026, 11, 19))
+        self.assertIsNotNone(item)
+        self.assertEqual(item["deadline"], date(2026, 11, 27))
+        self.assertTrue(item["bengaluru"])
+        self.assertIn("Scaler", item["companies"])
+
+    def test_flags_closing_soon(self):
+        self.assertTrue(radar.judge(VOICE, CONFIG, date(2026, 11, 24))["closing"])
+
+    def test_drops_closed_registration(self):
+        self.assertIsNone(radar.judge(VOICE, CONFIG, date(2026, 12, 14)))
+
+    def test_deadline_in_next_year(self):
+        found = radar.find_deadline("Register by January 5", date(2026, 12, 14))
+        self.assertEqual(found, date(2027, 1, 5))
+
+    def test_skips_events_that_are_not_hackathons(self):
+        self.assertIsNone(judge("AI agents meetup in Bengaluru"))
+
+    def test_skips_noise(self):
+        self.assertIsNone(judge("Free AI webinar and hackathon tips, Bengaluru"))
+        self.assertIsNone(judge("AI meetup in Pune"))
+        self.assertIsNone(judge("Bengaluru AI hackathon 2025"))
+        self.assertIsNone(judge("Winners announced for Bengaluru AI hackathon"))
+        self.assertIsNone(judge("Bengaluru food summit", "Chefs said it was tasty."))
+
+    def test_skips_guides_other_cities_news_and_list_pages(self):
+        self.assertIsNone(judge("Google Hackathons 2027: Expected Dates and How to Prepare", "India"))
+        self.assertIsNone(judge("AI Events in Bengaluru hackathon"))
+        self.assertIsNone(judge("OpenAI hackathon | London", "Also Bengaluru."))
+        for url in ["https://www.youtube.com/watch?v=1", "https://www.aninews.in/news/hackathon",
+                    "https://devfolio.co/blog", "https://unstop.com/hackathons"]:
+            self.assertIsNone(radar.judge(dict(VOICE, url=url), CONFIG, date(2026, 11, 19)))
+
+    def test_needs_a_listed_company(self):
+        self.assertIsNone(judge("AI hackathon in Bengaluru", "Finale on Google Meet."))
+        self.assertIsNotNone(judge("Dell AI hackathon in Bengaluru"))
+
+    def test_social_reposts_are_merged(self):
+        self.assertTrue(radar.same_story(
+            'AIM on X: "@Dell has opened registrations for its Agentic AI Buildathon, '
+            'inviting developers, designers and dat"',
+            'Analytics India Magazine on Facebook: "Dell Technologies has opened '
+            'registrations for its Agentic AI Buildathon, inviting developers, desig"'))
+        self.assertFalse(radar.same_story("Google AI hackathon", "Microsoft AI hackathon"))
+
+    def test_same_story_from_two_outlets_is_sent_once(self):
+        first = radar.judge(VOICE, CONFIG, date(2026, 11, 19))
+        reprint = dict(first, url="https://www.tribuneindia.com/news/voice")
+        self.assertEqual(len(radar.new_items([first, reprint], [])), 1)
+        self.assertEqual(radar.new_items([reprint], [first]), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

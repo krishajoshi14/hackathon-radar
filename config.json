@@ -1,0 +1,251 @@
+{
+  "max_items_per_digest": 15,
+  "min_score": 4,
+  "remember_days": 60,
+  "companies": [
+    "Google",
+    "Microsoft",
+    "AWS",
+    "Amazon",
+    "Meta",
+    "OpenAI",
+    "Anthropic",
+    "NVIDIA",
+    "GitHub",
+    "Atlassian",
+    "Adobe",
+    "Salesforce",
+    "Databricks",
+    "Hugging Face",
+    "Uber",
+    "Flipkart",
+    "Razorpay",
+    "Swiggy",
+    "Postman",
+    "Sarvam",
+    "Wispr",
+    "Scaler",
+    "Dell",
+    "HackerRank",
+    "Intuit"
+  ],
+  "topics": [
+    "AI",
+    "GenAI",
+    "LLM",
+    "agent",
+    "agentic",
+    "machine learning",
+    "voice",
+    "developer",
+    "software engineering",
+    "backend",
+    "cloud",
+    "open source",
+    "devops"
+  ],
+  "event_words": [
+    "hackathon",
+    "buildathon",
+    "hack day",
+    "meetup",
+    "summit",
+    "conference",
+    "devfest",
+    "developer day"
+  ],
+  "exclude_words": [
+    "webinar",
+    "bootcamp",
+    "certification course",
+    "masterclass"
+  ],
+  "over_words": [
+    "winners announced",
+    "announces winners",
+    "announced the winners",
+    "concludes",
+    "recap",
+    "wraps up"
+  ],
+  "not_event_titles": [
+    "how to",
+    "guide",
+    "expected dates",
+    "eligibility",
+    "internship",
+    "events in",
+    "upcoming tech conferences",
+    "upcoming hackathons",
+    "hiring hackathons"
+  ],
+  "other_cities": [
+    "London",
+    "Mumbai",
+    "Pune",
+    "Delhi",
+    "Hyderabad",
+    "Chennai",
+    "Gurugram",
+    "Noida",
+    "Kolkata",
+    "Ahmedabad",
+    "Singapore",
+    "Dubai",
+    "San Francisco",
+    "New York",
+    "Berlin"
+  ],
+  "searches": [
+    {
+      "query": "hackathon Bengaluru registration open",
+      "domains": [
+        "devfolio.co"
+      ]
+    },
+    {
+      "query": "AI hackathon India registration open",
+      "domains": [
+        "devfolio.co"
+      ]
+    },
+    {
+      "query": "AI hackathon India open",
+      "domains": [
+        "unstop.com"
+      ]
+    },
+    {
+      "query": "software engineering hackathon Bengaluru",
+      "domains": [
+        "unstop.com"
+      ]
+    },
+    {
+      "query": "online AI hackathon India",
+      "domains": [
+        "devpost.com"
+      ]
+    },
+    {
+      "query": "hackathon India developers",
+      "domains": [
+        "hackerearth.com",
+        "hack2skill.com"
+      ]
+    },
+    {
+      "query": "AI hackathon India register",
+      "domains": [
+        "scaler.com",
+        "google.com",
+        "withgoogle.com",
+        "microsoft.com",
+        "aws.amazon.com",
+        "amazon.in",
+        "dell.com",
+        "nvidia.com",
+        "openai.com",
+        "anthropic.com",
+        "atlassian.com",
+        "github.com",
+        "razorpay.com",
+        "flipkart.com",
+        "hackerrank.com",
+        "sarvam.ai",
+        "wisprflow.ai"
+      ]
+    },
+    {
+      "query": "hackathon Bengaluru finale register",
+      "domains": [
+        "scaler.com",
+        "google.com",
+        "withgoogle.com",
+        "microsoft.com",
+        "aws.amazon.com",
+        "amazon.in",
+        "dell.com",
+        "nvidia.com",
+        "openai.com",
+        "anthropic.com",
+        "atlassian.com",
+        "github.com",
+        "razorpay.com",
+        "flipkart.com",
+        "hackerrank.com",
+        "sarvam.ai",
+        "wisprflow.ai"
+      ]
+    },
+    {
+      "query": "agentic AI buildathon India registration",
+      "domains": [
+        "scaler.com",
+        "google.com",
+        "withgoogle.com",
+        "microsoft.com",
+        "aws.amazon.com",
+        "amazon.in",
+        "dell.com",
+        "nvidia.com",
+        "openai.com",
+        "anthropic.com",
+        "atlassian.com",
+        "github.com",
+        "razorpay.com",
+        "flipkart.com",
+        "hackerrank.com",
+        "sarvam.ai",
+        "wisprflow.ai"
+      ]
+    },
+    {
+      "query": "voice AI hackathon India",
+      "domains": [
+        "scaler.com",
+        "google.com",
+        "withgoogle.com",
+        "microsoft.com",
+        "aws.amazon.com",
+        "amazon.in",
+        "dell.com",
+        "nvidia.com",
+        "openai.com",
+        "anthropic.com",
+        "atlassian.com",
+        "github.com",
+        "razorpay.com",
+        "flipkart.com",
+        "hackerrank.com",
+        "sarvam.ai",
+        "wisprflow.ai"
+      ]
+    }
+  ],
+  "platform_sites": [
+    "devfolio.co",
+    "devpost.com",
+    "unstop.com",
+    "hackerearth.com",
+    "hack2skill.com"
+  ],
+  "organiser_sites": [
+    "scaler.com",
+    "google.com",
+    "withgoogle.com",
+    "microsoft.com",
+    "aws.amazon.com",
+    "amazon.in",
+    "dell.com",
+    "nvidia.com",
+    "openai.com",
+    "anthropic.com",
+    "atlassian.com",
+    "razorpay.com",
+    "flipkart.com",
+    "hackerrank.com",
+    "sarvam.ai",
+    "wisprflow.ai"
+  ]
+}
