@@ -247,5 +247,6 @@
     "hackerrank.com",
     "sarvam.ai",
     "wisprflow.ai"
-  ]
+  ],
+  "max_other_per_digest": 5
 }

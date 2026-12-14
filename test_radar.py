@@ -57,9 +57,20 @@ class RadarTest(unittest.TestCase):
                     "https://devfolio.co/blog", "https://unstop.com/hackathons"]:
             self.assertIsNone(radar.judge(dict(VOICE, url=url), CONFIG, date(2026, 11, 19)))
 
-    def test_needs_a_listed_company(self):
-        self.assertIsNone(judge("AI hackathon in Bengaluru", "Finale on Google Meet."))
-        self.assertIsNotNone(judge("Dell AI hackathon in Bengaluru"))
+    def test_passing_mention_goes_to_other_section(self):
+        item = judge("AI hackathon in Bengaluru", "Use OpenAI or Amazon tools. Finale on Google Meet.")
+        self.assertEqual(item["companies"], [])
+        top, other = radar.pick([item], CONFIG)
+        self.assertEqual((top, other), ([], [item]))
+
+    def test_company_in_title_or_named_as_organiser(self):
+        self.assertEqual(judge("Dell AI hackathon in Bengaluru")["companies"], ["Dell"])
+        item = judge("AI hackathon in Bengaluru", "Hosted by Microsoft.")
+        self.assertEqual(item["companies"], ["Microsoft"])
+
+    def test_skips_school_only(self):
+        self.assertIsNone(judge("CSAIC AI hackathon", "An online hackathon for school students across India."))
+        self.assertIsNotNone(judge("AI hackathon Bengaluru", "For school and college students."))
 
     def test_social_reposts_are_merged(self):
         self.assertTrue(radar.same_story(

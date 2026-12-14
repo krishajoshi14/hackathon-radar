@@ -82,6 +82,18 @@ def find_deadline(text, today):
     return max(found) if found else None
 
 
+def is_run_by(company, title, url, text):
+    """A passing mention is not enough: the company must appear to be running it."""
+    if has(title, company) or has(url, company):
+        return True
+    name = re.escape(company)
+    return re.search(rf"\b(?:organi[sz]ed|hosted|presented|conducted) by\s+(?:the\s+)?{name}\b"
+                     rf"|\b{name}\s+presents\b", text, re.I) is not None
+
+
+SCHOOL_ONLY = re.compile(r"\b(?:for|only) (?:high[- ])?school students\b|\bschool students only\b|\bK-?12\b", re.I)
+
+
 def judge(result, config, today):
     """Return a scored item, or None if the result should be skipped."""
     title = " ".join(result.get("title", "").split())
@@ -102,11 +114,14 @@ def judge(result, config, today):
     if years and max(years) < today.year:
         return None
 
+    if SCHOOL_ONLY.search(text):
+        return None
     # "Google Meet" and "Google Form" are tools, not Google running the event.
     named = re.sub(r"Google (Meet|Forms?)", "", text)
-    companies = [c for c in config["companies"] if has(named, c)]
+    named_title = re.sub(r"Google (Meet|Forms?)", "", title)
+    companies = [c for c in config["companies"] if is_run_by(c, named_title, url, named)]
     topics = [t for t in config["topics"] if has(text, t)]
-    if not companies:
+    if not companies and not topics:
         return None
 
     hackathon = any(has(text, w) for w in ["hackathon", "buildathon", "hack day"])
@@ -183,15 +198,26 @@ def new_items(items, seen):
 
 
 def describe(item):
-    title = re.sub(r"\s*[|·]\s*(Devpost|Devfolio|Unstop|HackerEarth)\b.*$", "", item["title"])
+    title = re.sub(r"\s*[|·-]\s*(Devpost|Devfolio|Unstop|HackerEarth)\b.*$", "", item["title"])
     return f"{title}\n{item['url']}"
 
 
-def build_message(items, failures, today):
-    head = f"Hackathons, {today:%d %b}: {len(items)} new"
+def pick(items, config):
+    """Split into top-company and other hackathons, each with its own limit."""
+    top = [i for i in items if i["companies"]][:config["max_items_per_digest"]]
+    other = [i for i in items if not i["companies"]][:config["max_other_per_digest"]]
+    return top, other
+
+
+def build_message(top, other, failures, today):
+    head = f"Hackathons, {today:%d %b}: {len(top) + len(other)} new"
     if failures:
         head += f"\nWarning: {len(failures)} searches failed, so some may be missing."
-    return [head] + [describe(i) for i in items]
+    blocks = [head]
+    for name, items in [("TOP COMPANIES", top), ("OTHER HACKATHONS", other)]:
+        if items:
+            blocks += [name] + [describe(i) for i in items]
+    return blocks
 
 
 def send(blocks):
@@ -248,9 +274,10 @@ def main():
     oldest = str(today - timedelta(days=config["remember_days"]))
     seen = [s for s in seen if s["sent"] >= oldest]
     judged = [item for r in results if (item := judge(r, config, today))]
-    items = new_items(judged, seen)[:config["max_items_per_digest"]]
+    top, other = pick(new_items(judged, seen), config)
+    items = top + other
 
-    blocks = build_message(items, failures, today)
+    blocks = build_message(top, other, failures, today)
     if args.dry_run:
         print("\n\n".join(blocks))
         print(f"\n({len(results)} results searched, {len(judged)} passed the filters)")
