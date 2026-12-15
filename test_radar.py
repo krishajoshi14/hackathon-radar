@@ -85,6 +85,17 @@ class RadarTest(unittest.TestCase):
         repo = {"title": "GitHub - someone/ai-hackathon", "url": "https://github.com/someone/ai-hackathon"}
         self.assertEqual(radar.follow_ups([repo], CONFIG, []), [])
 
+    def test_page_shows_registration_over(self):
+        page = "Registration Deadline 25 Apr'26, 11:59 PM IST Grand Finale 17 May 26 Updated On: 15 Dec 26"
+        self.assertEqual(radar.page_status(page, date(2026, 12, 15)), "closed")
+
+    def test_page_status_other_layouts(self):
+        today = date(2026, 12, 15)
+        self.assertEqual(radar.page_status("LAST DATE TO REGISTER Sun 20 Dec 2026", today), "open")
+        self.assertEqual(radar.page_status("Event dates Nov 22 - 28, 2026", today), "closed")
+        self.assertEqual(radar.page_status("Applications closed", today), "closed")
+        self.assertEqual(radar.page_status("Register now", today), "unknown")
+
     def test_social_reposts_are_merged(self):
         self.assertTrue(radar.same_story(
             'AIM on X: "@Dell has opened registrations for its Agentic AI Buildathon, '

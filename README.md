@@ -16,7 +16,8 @@ A daily Telegram digest of hackathon titles and their official links.
 Each run makes 10 general searches, 10 company searches (each company in `watch` every other day)\nand up to 3 follow-ups for news headlines: up to about 710 Tavily credits a month at one run a day.
 
 The digest lists hackathons run by companies in your list first, then up to five others.
-School-only events are left out.
+School-only events are left out. Each hackathon's page is read before sending:
+finished ones are dropped, and ones with no readable date are marked 'date not confirmed'.
 
 ## Tune
 Edit `config.json`: companies, topics, searches, official sites and minimum score.

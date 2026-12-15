@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Find new hackathons and send their titles and official links to Telegram."""
 import argparse
+import html
 import json
 import os
 import re
@@ -82,6 +83,70 @@ def find_deadline(text, today):
             continue
         found.append(day)
     return max(found) if found else None
+
+
+# Dates that include a year, such as 25 Apr'26, 20 Dec 2026 or Nov 22 - 28, 2026.
+DAY_FIRST = r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Z][a-z]{2,8})\.?,?\s*(?:'|’)?\s*(20\d\d|\d\d)\b(?!:)"
+MONTH_FIRST = r"\b([A-Z][a-z]{2,8})\.?\s+(?:\d{1,2}\s*[-–]\s*)?(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)\b"
+CLOSED = re.compile(r"applications? closed|registrations? (?:is |are |has |have )?(?:now )?closed|"
+                    r"hackathon has ended|opportunity is not available", re.I)
+REGISTER_BY = re.compile(r"(?:registration deadline|last date to register|registrations? closes?|"
+                         r"applications? closes?|deadline to register)\D{0,40}?(?=\d|[A-Z][a-z]{2,8}\.? \d)", re.I)
+
+
+def page_dates(text):
+    """(position, date) for every full date in the text, in reading order."""
+    short = [m[:3] for m in MONTHS]
+    found = []
+    for pattern, order in [(DAY_FIRST, (1, 2, 3)), (MONTH_FIRST, (2, 1, 3))]:
+        for match in re.finditer(pattern, text):
+            day, month, year = (match[i] for i in order)
+            try:
+                value = date(int(year) % 100 + 2000, short.index(month[:3].lower()) + 1, int(day))
+            except ValueError:
+                continue
+            found.append((match.start(), value))
+    return sorted(found)
+
+
+def page_status(text, today):
+    """'open', 'closed' or 'unknown', judged from a hackathon's own page."""
+    dates = page_dates(text)
+    # The first registration deadline is the page's own; later ones may be related listings.
+    for label in REGISTER_BY.finditer(text):
+        after = [d for position, d in dates if 0 <= position - label.end() <= 2]
+        if after:
+            return "open" if after[0] >= today else "closed"
+    if CLOSED.search(text):
+        return "closed"
+    if dates:
+        return "open" if max(d for _, d in dates) >= today else "closed"
+    return "unknown"
+
+
+def page_text(url):
+    parts = urlsplit(url)
+    if parts.netloc.endswith("unstop.com"):
+        # Unstop's ordinary page is filled in by JavaScript; its AMP copy has the text.
+        url = f"https://unstop.com{parts.path.rstrip('/').removesuffix('/amp')}/amp"
+    request = urllib.request.Request(url, headers={"User-Agent": "hackathon-radar"})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        page = response.read(2_000_000).decode("utf-8", "replace")
+    page = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+
+def check_pages(items, today):
+    """Split into hackathons worth sending and ones whose page shows they are over."""
+    keep, closed = [], []
+    for item in items:
+        try:
+            status = page_status(page_text(item["url"]), today)
+        except (OSError, ValueError):
+            status = "unknown"
+        item["unconfirmed"] = status == "unknown"
+        (closed if status == "closed" else keep).append(item)
+    return keep, closed
 
 
 def is_run_by(company, title, url, text):
@@ -226,7 +291,8 @@ def new_items(items, seen):
 
 def describe(item):
     title = re.sub(r"\s*[|·-]\s*(Devpost|Devfolio|Unstop|HackerEarth)\b.*$", "", item["title"])
-    return f"{title}\n{item['url']}"
+    note = "\n(date not confirmed, check before applying)" if item.get("unconfirmed") else ""
+    return f"{title}\n{item['url']}{note}"
 
 
 def pick(items, config):
@@ -309,16 +375,18 @@ def main():
     run(extra)
 
     judged = [item for r in results if (item := judge(r, config, today))]
-    top, other = pick(new_items(judged, seen), config)
+    fresh, closed = check_pages(new_items(judged, seen)[:40], today)
+    top, other = pick(fresh, config)
     items = top + other
 
     blocks = build_message(top, other, failures, today)
     if args.dry_run:
         print("\n\n".join(blocks))
-        print(f"\n({len(results)} results searched, {len(judged)} passed the filters)")
+        print(f"\n({len(results)} results searched, {len(judged)} passed the filters, "
+              f"{len(closed)} dropped as over)")
     else:
         send(blocks)
-        seen += [{"url": i["url"], "title": i["title"], "sent": str(today)} for i in items]
+        seen += [{"url": i["url"], "title": i["title"], "sent": str(today)} for i in items + closed]
         SEEN_FILE.write_text(json.dumps(seen, indent=1))
         print(f"Sent {len(items)} new items.")
     if len(failures) == len(searches + extra):
